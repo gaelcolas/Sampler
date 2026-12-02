@@ -48,7 +48,7 @@ Describe Get-Something {
         { @"
 
         It 'Returns a string from $PLASTER_PARAM_PrivateFunctionName' {
-            Assert-MockCalled $PLASTER_PARAM_PrivateFunctionName -Times 1 -Exactly -Scope It
+            Should -Invoke $PLASTER_PARAM_PrivateFunctionName -Times 1 -Exactly -Scope It
             `$return | Should -Be 'value'
         }
 "@
@@ -62,7 +62,7 @@ Describe Get-Something {
 <%
             if ($PLASTER_PARAM_PrivateFunctionName)
             {
-"                Assert-MockCalled $PLASTER_PARAM_PrivateFunctionName -Times 2 -Exactly -Scope It"
+"                Should -Invoke $PLASTER_PARAM_PrivateFunctionName -Times 2 -Exactly -Scope It"
             }
 %>
             $return[0] | Should -Be 'value1'
@@ -80,7 +80,7 @@ Describe Get-Something {
 <%
             if ($PLASTER_PARAM_PrivateFunctionName)
             {
-"                Assert-MockCalled $PLASTER_PARAM_PrivateFunctionName -Times 2 -Exactly -Scope It"
+"                Should -Invoke $PLASTER_PARAM_PrivateFunctionName -Times 2 -Exactly -Scope It"
             }
 %>
             $return[0] | Should -Be 'value1'
@@ -101,7 +101,7 @@ Describe Get-Something {
         It 'Does not call $PLASTER_PARAM_PrivateFunctionName if WhatIf is set' {
             `$return = Get-Something -Data 'value' -WhatIf
             `$return | Should -BeNullOrEmpty
-            Assert-MockCalled $PLASTER_PARAM_PrivateFunctionName -Times 0 -Scope It
+            Should -Invoke $PLASTER_PARAM_PrivateFunctionName -Times 0 -Scope It
         }
 "@
         }

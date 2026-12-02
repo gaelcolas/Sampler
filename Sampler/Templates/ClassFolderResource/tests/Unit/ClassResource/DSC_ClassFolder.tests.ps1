@@ -50,7 +50,7 @@ InModuleScope $ProjectName {
 
             It 'Should return the state as absent' {
                 $script:instanceDesiredState.Get().Ensure | Should -Be 'Absent'
-                Assert-MockCalled Get-Item -Exactly -Times 1 -Scope It
+                Should -Invoke Get-Item -Exactly -Times 1 -Scope It
             }
 
             It 'Should return the same values as present in properties' {
@@ -102,7 +102,7 @@ InModuleScope $ProjectName {
             It 'Should return the state as present' {
                 $script:instanceDesiredState.Get().Ensure | Should -Be 'Present'
 
-                Assert-MockCalled Get-Item -Exactly -Times 1 -Scope It
+                Should -Invoke Get-Item -Exactly -Times 1 -Scope It
             }
 
             It 'Should return the same values as present in properties' {
@@ -125,8 +125,8 @@ InModuleScope $ProjectName {
                 $getMethodResourceResult.Shared | Should -Be $Shared
                 $getMethodResourceResult.ReadOnly | Should -Be $script:instanceDesiredState.ReadOnly
 
-                Assert-MockCalled Get-Item -Exactly -Times 1 -Scope It
-                Assert-MockCalled Get-SmbShare -Exactly -Times 1 -Scope It
+                Should -Invoke Get-Item -Exactly -Times 1 -Scope It
+                Should -Invoke Get-SmbShare -Exactly -Times 1 -Scope It
             }
         }
 
@@ -373,7 +373,7 @@ InModuleScope $ProjectName {
                 It 'Should call the correct mocks' {
                     { $script:instanceDesiredState.Set() } | Should -Not -Throw
 
-                    Assert-MockCalled -CommandName Remove-Item -Exactly -Times 1 -Scope 'It'
+                    Should -Invoke -CommandName Remove-Item -Exactly -Times 1 -Scope 'It'
                 }
             }
 
@@ -414,17 +414,17 @@ InModuleScope $ProjectName {
                 It 'Should call the correct mocks' {
                     { $script:instanceDesiredState.Set() } | Should -Not -Throw
 
-                    Assert-MockCalled -CommandName Get-Item -Exactly -Times 0 -Scope 'It'
-                    Assert-MockCalled -CommandName New-Item -ParameterFilter {
+                    Should -Invoke -CommandName Get-Item -Exactly -Times 0 -Scope 'It'
+                    Should -Invoke -CommandName New-Item -ParameterFilter {
                         $Path -eq $script:instanceDesiredState.Path
                     } -Exactly -Times 1 -Scope 'It'
 
 
-                    Assert-MockCalled -CommandName Set-FileAttribute  -ParameterFilter {
+                    Should -Invoke -CommandName Set-FileAttribute  -ParameterFilter {
                         $Attribute -eq 'ReadOnly'
                     } -Exactly -Times 1 -Scope 'It'
 
-                    Assert-MockCalled -CommandName Set-FileAttribute  -ParameterFilter {
+                    Should -Invoke -CommandName Set-FileAttribute  -ParameterFilter {
                         $Attribute -eq 'Hidden'
                     } -Exactly -Times 1 -Scope 'It'
 
@@ -523,27 +523,27 @@ InModuleScope $ProjectName {
 
                     { $script:instanceDesiredState.Set() } | Should -Not -Throw
 
-                    Assert-MockCalled -CommandName New-Item -Exactly -Times 0 -Scope 'It'
-                    Assert-MockCalled -CommandName Get-Item -Exactly -Times 1 -Scope 'It'
+                    Should -Invoke -CommandName New-Item -Exactly -Times 0 -Scope 'It'
+                    Should -Invoke -CommandName Get-Item -Exactly -Times 1 -Scope 'It'
 
 
                     if ($ReadOnly)
                     {
-                        Assert-MockCalled -CommandName Set-FileAttribute -ParameterFilter {
+                        Should -Invoke -CommandName Set-FileAttribute -ParameterFilter {
                             $Attribute -eq 'ReadOnly'
                         } -Exactly -Times 1 -Scope 'It'
                     }
 
                     if ($Hidden)
                     {
-                        Assert-MockCalled -CommandName Set-FileAttribute -ParameterFilter {
+                        Should -Invoke -CommandName Set-FileAttribute -ParameterFilter {
                             $Attribute -eq 'Hidden'
                         } -Exactly -Times 1 -Scope 'It'
                     }
                 }
             }
 
-            Assert-VerifiableMock
+            AfterAll { Should -InvokeVerifiable }
         }
     }
 }

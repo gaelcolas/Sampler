@@ -63,7 +63,7 @@ InModuleScope $ProjectName {
 
             It 'Should return the state as absent' {
                 $script:instanceDesiredState.Get().Ensure | Should -Be 'Absent'
-                Assert-MockCalled Get-DummyObject -Exactly -Times 1 -Scope It
+                Should -Invoke Get-DummyObject -Exactly -Times 1 -Scope It
             }
 
             It 'Should return the same values as present in properties' {
@@ -98,7 +98,7 @@ InModuleScope $ProjectName {
             It 'Should return the state as present' {
                 $script:instanceDesiredState.Get().Ensure | Should -Be 'Present'
 
-                Assert-MockCalled Get-DummyObject -Exactly -Times 1 -Scope It
+                Should -Invoke Get-DummyObject -Exactly -Times 1 -Scope It
             }
 
             It 'Should return the same values as present in properties' {
@@ -368,7 +368,7 @@ InModuleScope $ProjectName {
 
                     <#
                         Replace by your command
-                    Assert-MockCalled -CommandName Remove-### -Exactly -Times 1 -Scope 'It'
+                    Should -Invoke -CommandName Remove-### -Exactly -Times 1 -Scope 'It'
                     #>
                 }
             }
@@ -414,17 +414,17 @@ InModuleScope $ProjectName {
                 It 'Should call the correct mocks' {
                     { $script:instanceDesiredState.Set() } | Should -Not -Throw
 
-                    Assert-MockCalled -CommandName Get-DummyObject -Exactly -Times 0 -Scope 'It'
-                    Assert-MockCalled -CommandName New-Object -ParameterFilter {
+                    Should -Invoke -CommandName Get-DummyObject -Exactly -Times 0 -Scope 'It'
+                    Should -Invoke -CommandName New-Object -ParameterFilter {
                         $Property.Name -eq $script:instanceDesiredState.Name
                     } -Exactly -Times 1 -Scope 'It'
 
 
-                    Assert-MockCalled -CommandName Set-HelpFunctionProperty  -ParameterFilter {
+                    Should -Invoke -CommandName Set-HelpFunctionProperty  -ParameterFilter {
                         $Property -eq 'PropertyMandatory'
                     } -Exactly -Times 1 -Scope 'It'
 
-                    Assert-MockCalled -CommandName Set-HelpFunctionProperty  -ParameterFilter {
+                    Should -Invoke -CommandName Set-HelpFunctionProperty  -ParameterFilter {
                         $Property -eq 'PropertyBoolReadWrite'
                     } -Exactly -Times 1 -Scope 'It'
 
@@ -510,27 +510,27 @@ InModuleScope $ProjectName {
 
                     { $script:instanceDesiredState.Set() } | Should -Not -Throw
 
-                    Assert-MockCalled -CommandName New-Object -Exactly -Times 0 -Scope 'It'
-                    Assert-MockCalled -CommandName Get-DummyObject -Exactly -Times 1 -Scope 'It'
+                    Should -Invoke -CommandName New-Object -Exactly -Times 0 -Scope 'It'
+                    Should -Invoke -CommandName Get-DummyObject -Exactly -Times 1 -Scope 'It'
 
 
                     if ($PropertyMandatory)
                     {
-                        Assert-MockCalled -CommandName Set-HelpFunctionProperty -ParameterFilter {
+                        Should -Invoke -CommandName Set-HelpFunctionProperty -ParameterFilter {
                             $Property -eq 'PropertyMandatory'
                         } -Exactly -Times 1 -Scope 'It'
                     }
 
                     if ($PropertyBoolReadWrite)
                     {
-                        Assert-MockCalled -CommandName Set-HelpFunctionProperty -ParameterFilter {
+                        Should -Invoke -CommandName Set-HelpFunctionProperty -ParameterFilter {
                             $Property -eq 'PropertyBoolReadWrite'
                         } -Exactly -Times 1 -Scope 'It'
                     }
                 }
             }
 
-            Assert-VerifiableMock
+            AfterAll { Should -InvokeVerifiable }
         }
     }
 }
