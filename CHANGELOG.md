@@ -9,6 +9,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- The Plaster templates called `Assert-MockCalled` and `Assert-VerifiableMock`,
+  which Pester 6 removes. `RequiredModules.psd1` asks for `Pester = 'latest'`, so a
+  project scaffolded from `MofResource`, `ClassResource`, `ClassFolderResource` or
+  `PublicFunction` gets Pester 6 and cannot run its generated tests. Renamed to
+  `Should -Invoke` and `Should -InvokeVerifiable`, which exist in Pester 5 too, so
+  the generated tests run on both versions.
+- The three DSC resource templates placed `Assert-VerifiableMock` in a `Context`
+  body. Pester 4 ran it there, in order, after the tests. Pester 5 and 6 run a
+  block body during discovery instead, where no mock has been called yet, so the
+  check passed without checking anything. Moved each of the five calls into an
+  `AfterAll` block in the same place, which runs after the block's tests and fails
+  the block when a mock marked `-Verifiable` was not called. Those templates mark
+  19 mocks `-Verifiable`; the tests assert some of them explicitly with
+  `Should -Invoke`, and the block-level check meant to cover the rest did nothing.
 - Fixed generated `SimpleModule` builds failing in `Build-Module` with
   `Source must point to a valid module` when the source manifest has an empty
   description. Module source detection now relies on the manifest's module
