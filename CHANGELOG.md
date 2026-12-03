@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Use the configured repository when PSResourceGet restores build dependencies,
+  both in Sampler and in generated projects. This avoids Microsoft Artifact
+  Registry lookups for dependencies intended for PSGallery.
 - Fixed generated `SimpleModule` builds failing in `Build-Module` with
   `Source must point to a valid module` when the source manifest has an empty
   description. Module source detection now relies on the manifest's module

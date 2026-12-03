@@ -962,6 +962,7 @@ try
 
                     $savePSResourceParameters = @{
                         Path            = $PSDependTarget
+                        Repository      = $Gallery
                         TrustRepository = $true
                         Confirm         = $false
                     }
