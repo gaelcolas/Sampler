@@ -156,6 +156,14 @@ Describe 'Complete Module Plaster Template' {
             { Invoke-Plaster @invokePlasterParameters } | Should -Not -Throw
         }
 
+        It 'Should download coverage artifacts to a separate directory for each matrix job' {
+            $pipeline = Get-Content -Path (Join-Path $mockModuleRootPath 'azure-pipelines.yml') -Raw
+            $coverageDownload = 'artifactName: ''CodeCoverage_${{ platform.Value.PlatformName }}_$(System.JobAttempt)'''
+            $destination = 'targetPath: ''$(Build.SourcesDirectory)/$(buildFolderName)/$(testResultFolderName)/${{ platform.Key }}'''
+
+            $pipeline | Should -Match ([regex]::Escape($coverageDownload) + '\s+' + [regex]::Escape($destination))
+        }
+
         It 'Should have the expected folder and file structure' {
             $modulePaths = Get-ChildItem -Path $mockModuleRootPath -Recurse -Force
 

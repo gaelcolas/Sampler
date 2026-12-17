@@ -148,7 +148,7 @@ stages:
               inputs:
                 buildType: 'current'
                 artifactName: 'CodeCoverage_${{ platform.Value.PlatformName }}_$(System.JobAttempt)'
-                targetPath: '$(Build.SourcesDirectory)/$(buildFolderName)/$(testResultFolderName)'
+                targetPath: '$(Build.SourcesDirectory)/$(buildFolderName)/$(testResultFolderName)/${{ platform.Key }}'
 
           # Make sure to update build.yaml to support these tasks, then uncomment these tasks:
           #- task: PowerShell@2
