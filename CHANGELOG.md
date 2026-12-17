@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Download each matrix job's coverage artifact into its own directory so
+  identically named reports can be merged in generated Azure pipelines.
 - Use the configured repository when PSResourceGet restores build dependencies,
   both in Sampler and in generated projects. This avoids Microsoft Artifact
   Registry lookups for dependencies intended for PSGallery.

@@ -172,7 +172,7 @@ stages:
               inputs:
                 buildType: 'current'
                 artifactName: 'CodeCoverage_${{ platform.Value.PlatformName }}_$(System.JobAttempt)'
-                targetPath: '$(Build.SourcesDirectory)/$(buildFolderName)/$(testResultFolderName)'
+                targetPath: '$(Build.SourcesDirectory)/$(buildFolderName)/$(testResultFolderName)/${{ platform.Key }}'
           - task: PowerShell@2
             name: merge
             displayName: 'Merge Code Coverage files'
