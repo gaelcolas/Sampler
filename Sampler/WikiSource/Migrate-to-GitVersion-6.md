@@ -145,6 +145,19 @@ branches:
 ignore:
   sha: []
 merge-message-formats: {}
+
+# These examples match the rules under branches above.
+# Both [/-] and [\/-] match a slash or a dash in a branch name.
+# feature:
+#   label: '{BranchName:c}'
+#   increment: Minor
+#   regex: ^f(eature(s)?)?[/-](?<BranchName>.+)
+#   source-branches: ['main']
+# hotfix:
+#   label: fix
+#   increment: Patch
+#   regex: ^(hot)?fix(es)?[/-]
+#   source-branches: ['main']
 ```
 
 ### Choose how breaking changes affect your version
