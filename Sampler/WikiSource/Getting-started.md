@@ -205,20 +205,15 @@ messages, to try to determine the Major/Minor/Patch (semantic versioning) based
 on detected change (configurable in the file [`GitVersion.yml`](https://gitversion.net/docs/reference/configuration)
 that is part of your project).
 
-Sampler supports GitVersion 5 and 6. Use the same major version of GitVersion
-locally and in CI. The current templates use GitVersion 6.8.2. Existing
-projects can keep their GitVersion 5 configuration while they upgrade Sampler.
+Sampler supports GitVersion 5 and 6. Use the same major version locally
+and in CI. New Azure pipelines install the latest stable GitVersion 6
+release with `--version 6.*`. Existing projects can keep their GitVersion 5
+configuration when they upgrade Sampler.
 
-To migrate a project, update Sampler first. Compare `GitVersion.yml` with
-the new template. Use `ManualDeployment` for the old `ContinuousDelivery`
-behavior. Select the pair of commit rules for your release series. The
-template starts with the rules for 1.0 and later. Before 1.0, you can count
-breaking changes as minor changes by switching the two pairs of comments.
-
-In Azure Pipelines, fetch full history and tags (`fetchDepth: 0` and
-`fetchTags: true`). Install GitVersion 6 and remove the `ModuleVersion`
-mapping to `$(NuGetVersionV2)`. Keep `FullSemVer` for the run number.
-Sampler reads the installed tool when the build needs a package version.
+See [Migrate a Sampler project from GitVersion 5 to 6](Migrate-to-GitVersion-6.md)
+for before-and-after examples of `GitVersion.yml` and `azure-pipelines.yml`.
+The guide explains how to keep preview numbers in sequence and how to
+handle breaking changes before and after version 1.0.
 
 For a local build, [install GitVersion](https://gitversion.net/docs/usage/cli/installation)
 and make `gitversion` or `dotnet-gitversion` available on `PATH`.
@@ -1796,22 +1791,12 @@ project without a module.
 After the build, module tasks read the version from the built manifest.
 
 Sampler reads `NuGetVersionV2` from GitVersion 5 and `InformationalVersion`
-from GitVersion 6. For v6, use this setting in `GitVersion.yml`.
+from GitVersion 6. With the GitVersion 6 template, the run number
+`1.2.3-preview.9+5` gives the package version `1.2.3-preview0009`.
+A stable tag such as `v1.2.3` gives `1.2.3`.
 
-```yaml
-assembly-informational-format: '{MajorMinorPatch}{PreReleaseLabelWithDash:l}{PreReleaseNumber:D4}+Sha.{Sha}.Date.{CommitDate}'
-```
-
-GitVersion adds a dash only when there is a label, converts the label to
-lowercase and pads the counter to at least four digits. Sampler removes
-the metadata after `+`. The run number `1.2.3-preview.9+5` gives the package
-version `1.2.3-preview0009`. A stable tag such as `v1.2.3` gives `1.2.3`.
-
-For branch names, use `label: '{BranchName:c}'` in the `feature` and
-`unknown` rules. GitVersion converts `feature/add-foo` to the label `AddFoo`.
-The package suffix is then `addfoo0001` for the first build. Use distinct
-names if you publish branch packages. For example, `add-foo` and `addfoo`
-can produce the same suffix.
+See the [GitVersion 6 migration guide](Migrate-to-GitVersion-6.md)
+for the package format, branch labels and steps to verify the result.
 
 ### `OutputDirectory`
 

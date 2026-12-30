@@ -1,3 +1,6 @@
+# Migration guide: https://github.com/gaelcolas/Sampler/wiki/Migrate-to-GitVersion-6
+# Keep the preview numbering from GitVersion 5 ContinuousDelivery.
+# Azure Pipelines still controls when to publish.
 mode: ManualDeployment
 next-version: 0.90.0
 
@@ -12,13 +15,16 @@ minor-version-bump-message: '(adds?|features?|minor|breaking\schange|breaking|ma
 
 patch-version-bump-message: '\s?(fix|patch)'
 no-bump-message: '\+semver:\s?(none|skip)'
+# For example, preview.9 becomes preview0009. Sampler removes the + metadata.
 assembly-informational-format: '{MajorMinorPatch}{PreReleaseLabelWithDash:l}{PreReleaseNumber:D4}+Sha.{Sha}.Date.{CommitDate}'
 branches:
+  # Keep the key main. Set regex to match your default branch.
   main:
     label: preview
     regex: ^main$
   pull-request:
     label: 'PR{Number}'
+  # The :c format turns branch names such as add-foo into AddFoo.
   unknown:
     label: '{BranchName:c}'
   feature:

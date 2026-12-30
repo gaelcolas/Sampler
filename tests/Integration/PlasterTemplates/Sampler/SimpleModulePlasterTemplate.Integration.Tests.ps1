@@ -113,7 +113,7 @@ Describe 'Simple Module Plaster Template' {
         It 'Should fetch the version history and let Sampler calculate the package version' {
             $pipeline = Get-Content -LiteralPath (Join-Path $mockModuleRootPath 'azure-pipelines.yml') -Raw
             $pipeline | Should -Match 'checkout: self\s+fetchDepth: 0\s+fetchTags: true'
-            $pipeline | Should -Match 'GitVersion\.Tool --version 6\.'
+            $pipeline | Should -Match 'dotnet tool install --global GitVersion\.Tool --version 6\.'
             $pipeline | Should -Match 'dotnet-gitversion /showvariable FullSemVer'
             $pipeline | Should -Not -Match 'NuGetVersionV2'
         }

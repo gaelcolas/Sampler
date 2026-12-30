@@ -13,10 +13,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   read `InformationalVersion` with the format from the GitVersion template.
   Existing GitVersion 5 projects can keep their configuration
   ([#477](https://github.com/gaelcolas/Sampler/issues/477)).
+- Added a [GitVersion 6 migration guide](Sampler/WikiSource/Migrate-to-GitVersion-6.md)
+  with examples for existing projects.
 
 ### Changed
 
-- Updated the GitVersion and Azure Pipelines templates to use GitVersion 6.
+- Updated Sampler and both Azure Pipelines templates to install the latest
+  stable GitVersion 6 release (`6.*`).
   Generated pipelines fetch history and tags and let Sampler set the package
   version. GitVersion formats `preview.9` as `preview0009` and removes
   separators from feature branch labels. The template includes rules for

@@ -52,7 +52,7 @@ stages:
             fetchDepth: 0
             fetchTags: true
           - pwsh: |
-              dotnet tool install --global GitVersion.Tool --version 6.8.2
+              dotnet tool install --global GitVersion.Tool --version 6.*
               if ($LASTEXITCODE -ne 0) { throw 'Could not install GitVersion.' }
 
               $fullSemVer = dotnet-gitversion /showvariable FullSemVer
