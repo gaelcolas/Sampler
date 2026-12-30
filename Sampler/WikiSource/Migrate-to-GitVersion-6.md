@@ -266,6 +266,8 @@ Use these steps at the start of the job. Merge them into your existing
 
 ```yaml
 steps:
+  # GitVersion uses tags to find the last release or preview.
+  # Without them, it can reuse a version number we already published.
   - checkout: self
     fetchDepth: 0
     fetchTags: true
