@@ -85,7 +85,7 @@ Describe 'Simple Module Plaster Template' {
                 ModuleDescription    = 'Module description'
                 ModuleVersion        = '1.0.0'
                 CustomRepo           = 'PSGallery'
-                MainGitBranch        = 'main'
+                MainGitBranch        = 'trunk'
                 GitHubOwner          = 'AccountName'
                 UseGit               = $true
                 UseGitVersion        = $true
@@ -96,6 +96,26 @@ Describe 'Simple Module Plaster Template' {
             }
 
             { Invoke-Plaster @invokePlasterParameters } | Should -Not -Throw
+        }
+
+        It 'Should generate GitVersion 6 rules for the selected default branch' {
+            $config = Get-Content -LiteralPath (Join-Path $mockModuleRootPath 'GitVersion.yml') -Raw
+            $config | Should -Match '(?m)^mode: ManualDeployment\s*$'
+            $config | Should -Match '(?m)^major-version-bump-message: .*breaking'
+            $config | Should -Match '(?m)^    regex: \^trunk\$\s*$'
+            $config | Should -Match '(?m)^    label: preview\s*$'
+            $config | Should -Match ([regex]::Escape('{MajorMinorPatch}{PreReleaseLabelWithDash:l}{PreReleaseNumber:D4}'))
+            $config | Should -Match "feature:\s+label: '\{BranchName:c\}'"
+            $config | Should -Match "unknown:\s+label: '\{BranchName:c\}'"
+            $config | Should -Not -Match 'NuGetVersionV2|useBranchName|(?m)^\s+tag:'
+        }
+
+        It 'Should fetch the version history and let Sampler calculate the package version' {
+            $pipeline = Get-Content -LiteralPath (Join-Path $mockModuleRootPath 'azure-pipelines.yml') -Raw
+            $pipeline | Should -Match 'checkout: self\s+fetchDepth: 0\s+fetchTags: true'
+            $pipeline | Should -Match 'dotnet tool install --global GitVersion\.Tool --version 6\.'
+            $pipeline | Should -Match 'dotnet-gitversion /showvariable FullSemVer'
+            $pipeline | Should -Not -Match 'NuGetVersionV2'
         }
 
         It 'Should have the expected folder and file structure' {
@@ -200,6 +220,11 @@ Describe 'Simple Module Plaster Template' {
             }
 
             { Invoke-Plaster @invokePlasterParameters } | Should -Not -Throw
+        }
+
+        It 'Should skip GitVersion installation when the project has no configuration' {
+            $pipeline = Get-Content -LiteralPath (Join-Path $mockModuleRootPath 'azure-pipelines.yml') -Raw
+            $pipeline | Should -Match "if \(-not \(Test-Path -LiteralPath 'GitVersion\.yml'\)\) \{ return \}"
         }
 
         It 'Should have the expected folder and file structure' {

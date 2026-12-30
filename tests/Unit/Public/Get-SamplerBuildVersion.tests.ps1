@@ -24,6 +24,34 @@ AfterAll {
     Remove-Module -Name $script:moduleName
 }
 
+BeforeDiscovery {
+    $mockGitVersionCases = @(
+        @{
+            MockVersion = '{"MajorMinorPatch":"2.1.3","SemVer":"2.1.3","InformationalVersion":"2.1.3+Sha.abc"}'
+            MockExpected = '2.1.3'
+        }
+        @{
+            MockVersion = '{"MajorMinorPatch":"2.1.3","SemVer":"2.1.3-preview.9","InformationalVersion":"2.1.3-preview0009+Sha.abc"}'
+            MockExpected = '2.1.3-preview0009'
+        }
+        @{
+            MockVersion = '{"MajorMinorPatch":"2.1.3","SemVer":"2.1.3-preview.10","InformationalVersion":"2.1.3-preview0010"}'
+            MockExpected = '2.1.3-preview0010'
+        }
+        @{
+            MockVersion = '{"MajorMinorPatch":"2.1.3","SemVer":"2.1.3-AddFoo.1","InformationalVersion":"2.1.3-addfoo0001+Sha.abc"}'
+            MockExpected = '2.1.3-addfoo0001'
+        }
+    )
+
+    $mockInvalidVersions = @(
+        @{ MockInformationalVersion = '2.1.3' }
+        @{ MockInformationalVersion = '2.1.3-add-foo0001' }
+        @{ MockInformationalVersion = '2.1.3-addfoo.1+Sha.abc' }
+        @{ MockInformationalVersion = '2.1.3-addfoo' }
+    )
+}
+
 Describe 'Get-SamplerBuildVersion' {
     Context 'When a value for parameter ModuleVersion is passed' {
         Context 'When passing a module version' {
@@ -110,6 +138,42 @@ Describe 'Get-SamplerBuildVersion' {
             AfterAll {
                 InModuleScope -ScriptBlock {
                     Remove-Item -Path 'function:gitversion' -Force
+                }
+            }
+
+            Context 'When GitVersion 6 returns a stable or numbered version' -ForEach $mockGitVersionCases {
+                BeforeAll {
+                    Mock -CommandName gitversion -MockWith { $MockVersion }
+                }
+
+                It 'Should return <MockExpected> for the module package' {
+                    Sampler\Get-SamplerBuildVersion | Should -BeExactly $MockExpected
+                }
+            }
+
+            Context 'When GitVersion returns <MockInformationalVersion> for a prerelease' -ForEach $mockInvalidVersions {
+                BeforeAll {
+                    Mock -CommandName gitversion -MockWith {
+                        @{
+                            MajorMinorPatch = '2.1.3'
+                            SemVer = '2.1.3-AddFoo.1'
+                            InformationalVersion = $MockInformationalVersion
+                        } | ConvertTo-Json
+                    }
+                }
+
+                It 'Should reject an invalid package version before splitting the label' {
+                    { Sampler\Get-SamplerBuildVersion } | Should -Throw '*assembly-informational-format*'
+                }
+            }
+
+            Context 'When GitVersion returns no base version' {
+                BeforeAll {
+                    Mock -CommandName gitversion -MockWith { '{}' }
+                }
+
+                It 'Should stop instead of using the source manifest' {
+                    { Sampler\Get-SamplerBuildVersion -ModuleManifestPath $TestDrive } | Should -Throw '*MajorMinorPatch*'
                 }
             }
 
@@ -240,6 +304,29 @@ Describe 'Get-SamplerBuildVersion' {
                     $result | Should -Be '2.1.3-preview0023'
                 }
             }
+        }
+    }
+
+    Context 'When only the .NET tool is available' {
+        BeforeAll {
+            Mock -CommandName Get-Command -MockWith { $Name -contains 'dotnet-gitversion' }
+
+            InModuleScope -ScriptBlock {
+                function script:dotnet-gitversion
+                {
+                    '{"MajorMinorPatch":"2.1.3","SemVer":"2.1.3-PR42.3","InformationalVersion":"2.1.3-pr420003"}'
+                }
+            }
+        }
+
+        AfterAll {
+            InModuleScope -ScriptBlock {
+                Remove-Item -Path 'function:dotnet-gitversion' -Force
+            }
+        }
+
+        It 'Should return a package version with the pull request number' {
+            Sampler\Get-SamplerBuildVersion | Should -BeExactly '2.1.3-pr420003'
         }
     }
 

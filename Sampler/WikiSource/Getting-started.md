@@ -205,18 +205,18 @@ messages, to try to determine the Major/Minor/Patch (semantic versioning) based
 on detected change (configurable in the file [`GitVersion.yml`](https://gitversion.net/docs/reference/configuration)
 that is part of your project).
 
-Therefore, it is recommended that you install `GitVersion` on your development environment
-and on your CI environment build agents.
+Sampler supports GitVersion 5 and 6. Use the same major version locally
+and in CI. New Azure pipelines install the latest stable GitVersion 6
+release with `--version 6.*`. Existing projects can keep their GitVersion 5
+configuration when they upgrade Sampler.
 
-There are various ways to [install GitVersion](https://gitversion.net/docs/usage/cli/installation)
-on your development environment. If you use Chocolatey (install and upgrade):
+See [Migrate a Sampler project from GitVersion 5 to 6](Migrate-to-GitVersion-6.md)
+for before-and-after examples of `GitVersion.yml` and `azure-pipelines.yml`.
+The guide explains how to keep preview numbers in sequence and how to
+handle breaking changes before and after version 1.0.
 
-```PowerShell
-C:\> choco upgrade gitversion.portable
-```
-
-This describes how to [install GitVersion in your CI environment build agents](https://gitversion.net/docs/usage/ci)
-if you plan to use the deploy pipelines in the CI.
+For a local build, [install GitVersion](https://gitversion.net/docs/usage/cli/installation)
+and make `gitversion` or `dotnet-gitversion` available on `PATH`.
 
 ## Usage
 
@@ -861,8 +861,7 @@ _Guest Configuration_. This process will be replaced with a Plaster template.
 
 1. Modify the `azure-pipelines.yml` as follows:
    1. Replace build image with `windows-latest`.
-   1. In the job `Package_Module` after the job `gitversion` and before the job
-      `package` add this new job:
+   1. In the `Package_Module` job, add this step before `package`.
 
       ```yaml
       - task: PowerShell@2
@@ -878,8 +877,6 @@ _Guest Configuration_. This process will be replaced with a Plaster template.
               Enable-ExperimentalFeature -Name GuestConfiguration.Pester
               Enable-ExperimentalFeature -Name GuestConfiguration.SetScenario
               Enable-ExperimentalFeature -Name PSDesiredStateConfiguration.InvokeDscResource -ErrorAction SilentlyContinue
-        env:
-          ModuleVersion: $(gitVersion.NuGetVersionV2)
       ```
 
    1. Remove the job `Test_HQRM`.
@@ -1786,36 +1783,20 @@ default path in variable `BuildModuleOutput`.
 
 ### `ModuleVersion`
 
-The module version of the built module. Defaults to the property `NuGetVersionV2`
-returned by the executable `gitversion`, or if the executable `gitversion`
-is not available the the variable defaults to an empty string, and the
-build module task will use the version found in the Module Manifest.
+To supply a version, set `$env:ModuleVersion` or `$ModuleVersion` before
+the build. Sampler uses the `SemVer` setting in `build.yaml` if you did
+not supply a version. If neither is set, Sampler looks for GitVersion.
+Without GitVersion, it reads the source manifest or uses `0.0.1` for a
+project without a module.
+After the build, module tasks read the version from the built manifest.
 
-It is also possible to set the session environment variable `$env:ModuleVersion`
-in the PowerShell session or set the variable `$ModuleVersion` in the
-PowerShell session (the parent scope to `Invoke-Build`) before running the
-task `build`
+Sampler reads `NuGetVersionV2` from GitVersion 5 and `InformationalVersion`
+from GitVersion 6. With the GitVersion 6 template, the run number
+`1.2.3-preview.9+5` gives the package version `1.2.3-preview0009`.
+A stable tag such as `v1.2.3` gives `1.2.3`.
 
-This `ModuleVersion` task variable can be overridden by using the key `SemVer`
-in the file `build.yml`, e.g. `SemVer: '99.0.0-preview1'`. This can be used
-if the preferred method of using GitVersion is not available.
-
-The order that the module version is determined is as follows:
-
-1. the parameter `ModuleVersion` is set from the command line (passing parameter
-   to build task)
-1. if no parameter was passed it defaults to using the property from the
-   environment variable `$env:ModuleVersion` or parent scope variable
-   `$ModuleVersion`
-1. if the `ModuleVersion` is still not found it will try to use `GitVersion`
-   if it is available
-1. if `GitVersion` is not available the module version is set from the module
-   manifest in the source path using the properties `ModuleVersion` and
-   `PrivateData.PSData.Prerelease`
-1. if module version is set using key `SemVer` in `build.yml` it will
-   override 1), 2), 3), and 4)
-1. ~~if `SemVar` is set through parameter from the command line then it will~~
-   ~~override 1), 2), 3), 4), and 5)~~. This is not yet supported.
+See the [GitVersion 6 migration guide](Migrate-to-GitVersion-6.md)
+for the package format, branch labels and steps to verify the result.
 
 ### `OutputDirectory`
 
