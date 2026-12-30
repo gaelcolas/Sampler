@@ -86,32 +86,49 @@ merge-message-formats: {}
 
 ```yaml
 # Migration guide: https://github.com/gaelcolas/Sampler/wiki/Migrate-to-GitVersion-6
-# Keep the preview numbering from GitVersion 5 ContinuousDelivery.
-# Azure Pipelines still controls when to publish.
+
+# GitVersion 6 renamed ContinuousDelivery to ManualDeployment.
+# Use this mode to keep the same preview numbering as GitVersion 5.
+# Despite its name, this mode still allows automatic releases.
 mode: ManualDeployment
 next-version: 0.0.1
 
-# Keep one pair active. For a project below 1.0, switch to the first pair.
-# Before v1.0.0, breaking changes increment the minor version.
+# Choose how a commit marked "breaking" changes the version.
+# Leave one pair of rules active. To switch pairs, add # to the start of
+# both active lines and remove # from the other two lines.
+
+# Before 1.0, use this pair to increase the minor version.
+# For example, a breaking change takes 0.3.1 to 0.4.0.
 # major-version-bump-message: '(?!)'
 # minor-version-bump-message: '(adds?|features?|minor|breaking\schange|breaking|major)\b'
 
-# From v1.0.0, breaking changes increment the major version.
+# After you tag v1.0.0, use this pair to increase the major version.
+# For example, a breaking change takes 1.2.3 to 2.0.0.
 major-version-bump-message: '(breaking\schange|breaking|major)\b'
 minor-version-bump-message: '(adds?|features?|minor)\b'
 
 patch-version-bump-message: '\s?(fix|patch)'
 no-bump-message: '\+semver:\s?(none|skip)'
-# For example, preview.9 becomes preview0009. Sampler removes the + metadata.
+
+# GitVersion 6 no longer supplies the package version that Sampler used in
+# GitVersion 5. This format turns preview.9 into preview0009. Sampler removes
+# the + sign and everything after it before it creates the package.
 assembly-informational-format: '{MajorMinorPatch}{PreReleaseLabelWithDash:l}{PreReleaseNumber:D4}+Sha.{Sha}.Date.{CommitDate}'
 branches:
-  # Keep the key main. Set regex to match your default branch.
+  # GitVersion calls this rule main. Keep that name in source-branches too.
+  # If your default branch is called trunk, change only regex to ^trunk$.
   main:
     label: preview
     regex: ^main$
+
+  # Include the pull request number so each pull request has its own label.
+  # For example, pull request 42 gets the label PR42.
   pull-request:
     label: 'PR{Number}'
-  # The :c format turns branch names such as add-foo into AddFoo.
+
+  # Sampler uses a dash to separate the version number from the label.
+  # Use :c to remove extra dashes from the label. For example, GitVersion
+  # turns add-foo into AddFoo. The package uses lowercase, as in addfoo0001.
   unknown:
     label: '{BranchName:c}'
   feature:
