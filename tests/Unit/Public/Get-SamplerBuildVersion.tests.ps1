@@ -27,21 +27,28 @@ AfterAll {
 BeforeDiscovery {
     $mockGitVersionCases = @(
         @{
-            MockVersion = '{"MajorMinorPatch":"2.1.3","SemVer":"2.1.3","PreReleaseLabel":"","PreReleaseNumber":null}'
+            MockVersion = '{"MajorMinorPatch":"2.1.3","SemVer":"2.1.3","InformationalVersion":"2.1.3+Sha.abc"}'
             MockExpected = '2.1.3'
         }
         @{
-            MockVersion = '{"MajorMinorPatch":"2.1.3","SemVer":"2.1.3-preview.9","PreReleaseLabel":"preview","PreReleaseNumber":9}'
+            MockVersion = '{"MajorMinorPatch":"2.1.3","SemVer":"2.1.3-preview.9","InformationalVersion":"2.1.3-preview0009+Sha.abc"}'
             MockExpected = '2.1.3-preview0009'
         }
         @{
-            MockVersion = '{"MajorMinorPatch":"2.1.3","SemVer":"2.1.3-preview.10","PreReleaseLabel":"preview","PreReleaseNumber":10}'
+            MockVersion = '{"MajorMinorPatch":"2.1.3","SemVer":"2.1.3-preview.10","InformationalVersion":"2.1.3-preview0010"}'
             MockExpected = '2.1.3-preview0010'
         }
         @{
-            MockVersion = '{"MajorMinorPatch":"2.1.3","SemVer":"2.1.3-Fix-a.b.0","PreReleaseLabel":"Fix-a.b","PreReleaseNumber":0}'
-            MockExpected = '2.1.3-fixab0000'
+            MockVersion = '{"MajorMinorPatch":"2.1.3","SemVer":"2.1.3-AddFoo.1","InformationalVersion":"2.1.3-addfoo0001+Sha.abc"}'
+            MockExpected = '2.1.3-addfoo0001'
         }
+    )
+
+    $mockInvalidVersions = @(
+        @{ MockInformationalVersion = '2.1.3' }
+        @{ MockInformationalVersion = '2.1.3-add-foo0001' }
+        @{ MockInformationalVersion = '2.1.3-addfoo.1+Sha.abc' }
+        @{ MockInformationalVersion = '2.1.3-addfoo' }
     )
 }
 
@@ -144,15 +151,19 @@ Describe 'Get-SamplerBuildVersion' {
                 }
             }
 
-            Context 'When the prerelease number is missing' {
+            Context 'When GitVersion returns <MockInformationalVersion> for a prerelease' -ForEach $mockInvalidVersions {
                 BeforeAll {
                     Mock -CommandName gitversion -MockWith {
-                        '{"MajorMinorPatch":"2.1.3","SemVer":"2.1.3-preview","PreReleaseLabel":"preview","PreReleaseNumber":null}'
+                        @{
+                            MajorMinorPatch = '2.1.3'
+                            SemVer = '2.1.3-AddFoo.1'
+                            InformationalVersion = $MockInformationalVersion
+                        } | ConvertTo-Json
                     }
                 }
 
-                It 'Should stop instead of creating a stable release' {
-                    { Sampler\Get-SamplerBuildVersion } | Should -Throw '*prerelease label and number*'
+                It 'Should reject an invalid package version before splitting the label' {
+                    { Sampler\Get-SamplerBuildVersion } | Should -Throw '*assembly-informational-format*'
                 }
             }
 
@@ -303,7 +314,7 @@ Describe 'Get-SamplerBuildVersion' {
             InModuleScope -ScriptBlock {
                 function script:dotnet-gitversion
                 {
-                    '{"MajorMinorPatch":"2.1.3","SemVer":"2.1.3-PR42.3","PreReleaseLabel":"PR42","PreReleaseNumber":3}'
+                    '{"MajorMinorPatch":"2.1.3","SemVer":"2.1.3-PR42.3","InformationalVersion":"2.1.3-pr420003"}'
                 }
             }
         }

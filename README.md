@@ -957,10 +957,11 @@ The version is determined as follows:
 1. if the source kind is not a PowerShell module and no other version source is
    available, use the static default `0.0.1`
 
-GitVersion 5 supplies `NuGetVersionV2`. For GitVersion 6, Sampler converts
-`1.2.3-preview.9+5` to `1.2.3-preview0009` and keeps stable versions such
-as `1.2.3` unchanged. See the [migration instructions][gitversion-migration]
-for the configuration and pipeline changes.
+Sampler reads `NuGetVersionV2` from GitVersion 5. For GitVersion 6, use
+the template's `assembly-informational-format` to produce package versions
+such as `1.2.3-preview0009` and `1.2.3`. See the
+[migration instructions][gitversion-migration] for the configuration
+and pipeline changes.
 
 [gitversion-migration]: Sampler/WikiSource/Getting-started.md#managing-the-module-versions-optional
 

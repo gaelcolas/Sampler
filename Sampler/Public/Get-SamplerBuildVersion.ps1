@@ -5,9 +5,9 @@
 
     .DESCRIPTION
         Uses an explicit version first, then GitVersion 5 or 6 if available.
-        For example, GitVersion 6 returns 1.2.3-preview.2 and Sampler uses
-        1.2.3-preview0002 for the PowerShell package. Without GitVersion,
-        the version comes from the source manifest or defaults to 0.0.1.
+        For GitVersion 6, use the GitVersion.yml template to format the
+        informational version as a package version with optional metadata.
+        Without GitVersion, use the source manifest or default to 0.0.1.
 
     .PARAMETER ModuleManifestPath
         Path to the Module Manifest that should determine the version if GitVersion is not available.
@@ -71,23 +71,24 @@ function Get-SamplerBuildVersion
             }
             else
             {
-                # GitVersion 6 separates the label and number. PowerShellGet rejects dotted labels.
-                $ModuleVersion = $version.MajorMinorPatch
-                if ($ModuleVersion -notmatch '^[0-9]+\.[0-9]+\.[0-9]+$')
+                # GitVersion 6 formats the package version. Split-ModuleVersion removes the metadata.
+                $ModuleVersion = $version.InformationalVersion
+                $baseVersion = $version.MajorMinorPatch
+                if ($baseVersion -notmatch '^[0-9]+\.[0-9]+\.[0-9]+$')
                 {
                     throw 'GitVersion did not return a valid MajorMinorPatch.'
                 }
 
-                if ($version.SemVer -ne $ModuleVersion)
+                # Reject dotted or dashed labels before Split-ModuleVersion can truncate them.
+                $pattern = '^' + [regex]::Escape($baseVersion)
+                if ($version.SemVer -ne $baseVersion)
                 {
-                    $label = $version.PreReleaseLabel -creplace '[^A-Za-z0-9]', ''
-                    $number = $version.PreReleaseNumber
-                    if (-not $label -or $number -notmatch '^[0-9]+$')
-                    {
-                        throw 'GitVersion did not return a usable prerelease label and number.'
-                    }
+                    $pattern += '-[A-Za-z0-9]+[0-9]{4,}'
+                }
 
-                    $ModuleVersion = '{0}-{1}{2:D4}' -f $ModuleVersion, $label.ToLowerInvariant(), [long] $number
+                if ($ModuleVersion -cnotmatch ($pattern + '(\+|$)'))
+                {
+                    throw 'Check assembly-informational-format and branch labels in GitVersion.yml against the Sampler template.'
                 }
             }
         }

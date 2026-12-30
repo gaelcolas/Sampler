@@ -12,15 +12,17 @@ minor-version-bump-message: '(adds?|features?|minor)\b'
 
 patch-version-bump-message: '\s?(fix|patch)'
 no-bump-message: '\+semver:\s?(none|skip)'
-assembly-informational-format: '{SemVer}+Sha.{Sha}.Date.{CommitDate}'
+assembly-informational-format: '{MajorMinorPatch}{PreReleaseLabelWithDash:l}{PreReleaseNumber:D4}+Sha.{Sha}.Date.{CommitDate}'
 branches:
   main:
     label: preview
     regex: ^<%= ${PLASTER_PARAM_MainGitBranch} %>$
   pull-request:
     label: 'PR{Number}'
+  unknown:
+    label: '{BranchName:c}'
   feature:
-    label: '{BranchName}'
+    label: '{BranchName:c}'
     increment: Minor
     regex: ^f(eature(s)?)?[\/-](?<BranchName>.+)
     source-branches: ['main']

@@ -112,6 +112,9 @@ Describe 'DSC Community Plaster Template' {
             $config | Should -Match '(?m)^major-version-bump-message: .*breaking'
             $config | Should -Match '(?m)^    regex: \^main\$\s*$'
             $config | Should -Match '(?m)^    label: preview\s*$'
+            $config | Should -Match ([regex]::Escape('{MajorMinorPatch}{PreReleaseLabelWithDash:l}{PreReleaseNumber:D4}'))
+            $config | Should -Match "feature:\s+label: '\{BranchName:c\}'"
+            $config | Should -Match "unknown:\s+label: '\{BranchName:c\}'"
             $config | Should -Not -Match 'NuGetVersionV2|useBranchName|(?m)^\s+tag:'
         }
 

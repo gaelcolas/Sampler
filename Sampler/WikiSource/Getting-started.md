@@ -1795,13 +1795,23 @@ Without GitVersion, it reads the source manifest or uses `0.0.1` for a
 project without a module.
 After the build, module tasks read the version from the built manifest.
 
-GitVersion 5 supplies `NuGetVersionV2`. For GitVersion 6, Sampler uses
-`MajorMinorPatch` for a stable release. For a numbered prerelease, it
-keeps ASCII letters and digits from the label, converts them to lowercase
-and pads the number to at least four digits. For example, the run number
-`1.2.3-preview.9+5` gives the package version `1.2.3-preview0009`.
-Use distinct labels for published packages. Labels such as `fix-a` and
-`fixa` give the same package label.
+Sampler reads `NuGetVersionV2` from GitVersion 5 and `InformationalVersion`
+from GitVersion 6. For v6, use this setting in `GitVersion.yml`.
+
+```yaml
+assembly-informational-format: '{MajorMinorPatch}{PreReleaseLabelWithDash:l}{PreReleaseNumber:D4}+Sha.{Sha}.Date.{CommitDate}'
+```
+
+GitVersion adds a dash only when there is a label, converts the label to
+lowercase and pads the counter to at least four digits. Sampler removes
+the metadata after `+`. The run number `1.2.3-preview.9+5` gives the package
+version `1.2.3-preview0009`. A stable tag such as `v1.2.3` gives `1.2.3`.
+
+For branch names, use `label: '{BranchName:c}'` in the `feature` and
+`unknown` rules. GitVersion converts `feature/add-foo` to the label `AddFoo`.
+The package suffix is then `addfoo0001` for the first build. Use distinct
+names if you publish branch packages. For example, `add-foo` and `addfoo`
+can produce the same suffix.
 
 ### `OutputDirectory`
 

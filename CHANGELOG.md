@@ -10,7 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - Added GitVersion 6 support to `Get-SamplerBuildVersion`. Local and CI builds
-  now convert numbered prereleases such as `preview.9` to `preview0009`.
+  read `InformationalVersion` with the format from the GitVersion template.
   Existing GitVersion 5 projects can keep their configuration
   ([#477](https://github.com/gaelcolas/Sampler/issues/477)).
 
@@ -18,7 +18,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Updated the GitVersion and Azure Pipelines templates to use GitVersion 6.
   Generated pipelines fetch history and tags and let Sampler set the package
-  version. The GitVersion template includes rules for projects before 1.0.
+  version. GitVersion formats `preview.9` as `preview0009` and removes
+  separators from feature branch labels. The template includes rules for
+  projects before 1.0.
 
 ### Fixed
 
