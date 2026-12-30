@@ -1,39 +1,35 @@
-mode: ContinuousDelivery
+mode: ManualDeployment
 next-version: 0.0.1
+
+# Keep one pair active. For a project below 1.0, switch to the first pair.
+# Before v1.0.0, breaking changes increment the minor version.
+# major-version-bump-message: '(?!)'
+# minor-version-bump-message: '(adds?|features?|minor|breaking\schange|breaking|major)\b'
+
+# From v1.0.0, breaking changes increment the major version.
 major-version-bump-message: '(breaking\schange|breaking|major)\b'
 minor-version-bump-message: '(adds?|features?|minor)\b'
+
 patch-version-bump-message: '\s?(fix|patch)'
 no-bump-message: '\+semver:\s?(none|skip)'
-assembly-informational-format: '{NuGetVersionV2}+Sha.{Sha}.Date.{CommitDate}'
+assembly-informational-format: '{SemVer}+Sha.{Sha}.Date.{CommitDate}'
 branches:
-  master:
-    tag: preview
+  main:
+    label: preview
     regex: ^<%= ${PLASTER_PARAM_MainGitBranch} %>$
   pull-request:
-    tag: PR
+    label: 'PR{Number}'
   feature:
-    tag: useBranchName
+    label: '{BranchName}'
     increment: Minor
-    regex: f(eature(s)?)?[\/-]
-    source-branches: ['master']
+    regex: ^f(eature(s)?)?[\/-](?<BranchName>.+)
+    source-branches: ['main']
   hotfix:
-    tag: fix
+    label: fix
     increment: Patch
-    regex: (hot)?fix(es)?[\/-]
-    source-branches: ['master']
+    regex: ^(hot)?fix(es)?[\/-]
+    source-branches: ['main']
 
 ignore:
   sha: []
 merge-message-formats: {}
-
-
-# feature:
-#   tag: useBranchName
-#   increment: Minor
-#   regex: f(eature(s)?)?[/-]
-#   source-branches: ['master']
-# hotfix:
-#   tag: fix
-#   increment: Patch
-#   regex: (hot)?fix(es)?[/-]
-#   source-branches: ['master']

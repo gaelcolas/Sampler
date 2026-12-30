@@ -4,16 +4,16 @@
         Calculates or retrieves the version of the Repository.
 
     .DESCRIPTION
-        Attempts to retrieve the version associated with the repository or the module within
-        the repository.
-        If the Version is not provided, the preferred way is to use GitVersion if available,
-        but alternatively it will locate a module manifest in the source folder and read its version.
+        Uses an explicit version first, then GitVersion 5 or 6 if available.
+        For example, GitVersion 6 returns 1.2.3-preview.2 and Sampler uses
+        1.2.3-preview0002 for the PowerShell package. Without GitVersion,
+        the version comes from the source manifest or defaults to 0.0.1.
 
     .PARAMETER ModuleManifestPath
         Path to the Module Manifest that should determine the version if GitVersion is not available.
 
     .PARAMETER ModuleVersion
-        Provide the Version to be splitted and do not rely on GitVersion or the Module's manifest.
+        Use this version instead of GitVersion or the module manifest.
 
     .EXAMPLE
         Get-SamplerBuildVersion -ModuleManifestPath source\MyModule.psd1
@@ -38,20 +38,58 @@ function Get-SamplerBuildVersion
     {
         Write-Verbose -Message 'Module version is not determined yet. Evaluating methods to get new module version.'
 
-        $gitVersionAvailable = Get-Command -Name 'gitversion' -ErrorAction 'SilentlyContinue'
-        $donetGitversionAvailable = Get-Command -Name 'dotnet-gitversion' -ErrorAction 'SilentlyContinue'
-
-        # If dotnet-gitversion is available and gitversion is not, alias it to gitversion.
-        if ($donetGitversionAvailable -and -not $gitVersionAvailable)
+        $gitVersionCommand = if (Get-Command -Name 'gitversion' -ErrorAction 'Ignore')
         {
-            New-Alias -Name 'gitversion' -Value 'dotnet-gitversion' -Scope 'Script' -ErrorAction 'SilentlyContinue'
+            'gitversion'
+        }
+        elseif (Get-Command -Name 'dotnet-gitversion' -ErrorAction 'Ignore')
+        {
+            'dotnet-gitversion'
         }
 
-        if ($gitVersionAvailable -or $donetGitversionAvailable)
+        if ($gitVersionCommand)
         {
-            Write-Verbose -Message 'Using the version from GitVersion.'
+            Write-Verbose -Message "Using the version from $gitVersionCommand."
 
-            $ModuleVersion = (gitversion | ConvertFrom-Json -ErrorAction 'Stop').NuGetVersionV2
+            $outputLines = & $gitVersionCommand
+            if (-not $?)
+            {
+                throw "$gitVersionCommand failed. $($outputLines -join [System.Environment]::NewLine)"
+            }
+
+            $version = ($outputLines -join [System.Environment]::NewLine) | ConvertFrom-Json -ErrorAction 'Stop'
+
+            if (-not $version)
+            {
+                throw 'GitVersion returned no version information.'
+            }
+
+            if ($version.PSObject.Properties['NuGetVersionV2'] -and $version.NuGetVersionV2)
+            {
+                # Keep the GitVersion 5 package version.
+                $ModuleVersion = $version.NuGetVersionV2
+            }
+            else
+            {
+                # GitVersion 6 separates the label and number. PowerShellGet rejects dotted labels.
+                $ModuleVersion = $version.MajorMinorPatch
+                if ($ModuleVersion -notmatch '^[0-9]+\.[0-9]+\.[0-9]+$')
+                {
+                    throw 'GitVersion did not return a valid MajorMinorPatch.'
+                }
+
+                if ($version.SemVer -ne $ModuleVersion)
+                {
+                    $label = $version.PreReleaseLabel -creplace '[^A-Za-z0-9]', ''
+                    $number = $version.PreReleaseNumber
+                    if (-not $label -or $number -notmatch '^[0-9]+$')
+                    {
+                        throw 'GitVersion did not return a usable prerelease label and number.'
+                    }
+
+                    $ModuleVersion = '{0}-{1}{2:D4}' -f $ModuleVersion, $label.ToLowerInvariant(), [long] $number
+                }
+            }
         }
         elseif (-not [System.String]::IsNullOrEmpty($ModuleManifestPath))
         {

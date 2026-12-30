@@ -24,6 +24,27 @@ AfterAll {
     Remove-Module -Name $script:moduleName
 }
 
+BeforeDiscovery {
+    $mockGitVersionCases = @(
+        @{
+            MockVersion = '{"MajorMinorPatch":"2.1.3","SemVer":"2.1.3","PreReleaseLabel":"","PreReleaseNumber":null}'
+            MockExpected = '2.1.3'
+        }
+        @{
+            MockVersion = '{"MajorMinorPatch":"2.1.3","SemVer":"2.1.3-preview.9","PreReleaseLabel":"preview","PreReleaseNumber":9}'
+            MockExpected = '2.1.3-preview0009'
+        }
+        @{
+            MockVersion = '{"MajorMinorPatch":"2.1.3","SemVer":"2.1.3-preview.10","PreReleaseLabel":"preview","PreReleaseNumber":10}'
+            MockExpected = '2.1.3-preview0010'
+        }
+        @{
+            MockVersion = '{"MajorMinorPatch":"2.1.3","SemVer":"2.1.3-Fix-a.b.0","PreReleaseLabel":"Fix-a.b","PreReleaseNumber":0}'
+            MockExpected = '2.1.3-fixab0000'
+        }
+    )
+}
+
 Describe 'Get-SamplerBuildVersion' {
     Context 'When a value for parameter ModuleVersion is passed' {
         Context 'When passing a module version' {
@@ -110,6 +131,38 @@ Describe 'Get-SamplerBuildVersion' {
             AfterAll {
                 InModuleScope -ScriptBlock {
                     Remove-Item -Path 'function:gitversion' -Force
+                }
+            }
+
+            Context 'When GitVersion 6 returns a stable or numbered version' -ForEach $mockGitVersionCases {
+                BeforeAll {
+                    Mock -CommandName gitversion -MockWith { $MockVersion }
+                }
+
+                It 'Should return <MockExpected> for the module package' {
+                    Sampler\Get-SamplerBuildVersion | Should -BeExactly $MockExpected
+                }
+            }
+
+            Context 'When the prerelease number is missing' {
+                BeforeAll {
+                    Mock -CommandName gitversion -MockWith {
+                        '{"MajorMinorPatch":"2.1.3","SemVer":"2.1.3-preview","PreReleaseLabel":"preview","PreReleaseNumber":null}'
+                    }
+                }
+
+                It 'Should stop instead of creating a stable release' {
+                    { Sampler\Get-SamplerBuildVersion } | Should -Throw '*prerelease label and number*'
+                }
+            }
+
+            Context 'When GitVersion returns no base version' {
+                BeforeAll {
+                    Mock -CommandName gitversion -MockWith { '{}' }
+                }
+
+                It 'Should stop instead of using the source manifest' {
+                    { Sampler\Get-SamplerBuildVersion -ModuleManifestPath $TestDrive } | Should -Throw '*MajorMinorPatch*'
                 }
             }
 
@@ -240,6 +293,29 @@ Describe 'Get-SamplerBuildVersion' {
                     $result | Should -Be '2.1.3-preview0023'
                 }
             }
+        }
+    }
+
+    Context 'When only the .NET tool is available' {
+        BeforeAll {
+            Mock -CommandName Get-Command -MockWith { $Name -contains 'dotnet-gitversion' }
+
+            InModuleScope -ScriptBlock {
+                function script:dotnet-gitversion
+                {
+                    '{"MajorMinorPatch":"2.1.3","SemVer":"2.1.3-PR42.3","PreReleaseLabel":"PR42","PreReleaseNumber":3}'
+                }
+            }
+        }
+
+        AfterAll {
+            InModuleScope -ScriptBlock {
+                Remove-Item -Path 'function:dotnet-gitversion' -Force
+            }
+        }
+
+        It 'Should return a package version with the pull request number' {
+            Sampler\Get-SamplerBuildVersion | Should -BeExactly '2.1.3-pr420003'
         }
     }
 

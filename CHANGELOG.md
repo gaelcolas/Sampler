@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Added GitVersion 6 support to `Get-SamplerBuildVersion`. Local and CI builds
+  now convert numbered prereleases such as `preview.9` to `preview0009`.
+  Existing GitVersion 5 projects can keep their configuration
+  ([#477](https://github.com/gaelcolas/Sampler/issues/477)).
+
+### Changed
+
+- Updated the GitVersion and Azure Pipelines templates to use GitVersion 6.
+  Generated pipelines fetch history and tags and let Sampler set the package
+  version. The GitVersion template includes rules for projects before 1.0.
+
 ### Fixed
 
 - Use the configured repository when PSResourceGet restores build dependencies,

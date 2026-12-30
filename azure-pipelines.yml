@@ -47,15 +47,18 @@ stages:
         pool:
           vmImage: 'ubuntu-latest'
         steps:
+          - checkout: self
+            fetchDepth: 0
+            fetchTags: true
           - pwsh: |
-              dotnet tool install --global GitVersion.Tool --version 5.*
-              $gitVersionObject = dotnet-gitversion | ConvertFrom-Json
-              $gitVersionObject.PSObject.Properties.ForEach{
-                  Write-Host -Object "Setting Task Variable '$($_.Name)' with value '$($_.Value)'."
-                  Write-Host -Object "##vso[task.setvariable variable=$($_.Name);]$($_.Value)"
-              }
-              Write-Host -Object "##vso[build.updatebuildnumber]$($gitVersionObject.FullSemVer)"
-            displayName: Calculate ModuleVersion (GitVersion)
+              dotnet tool install --global GitVersion.Tool --version 6.8.2
+              if ($LASTEXITCODE -ne 0) { throw 'Could not install GitVersion.' }
+
+              $fullSemVer = dotnet-gitversion /showvariable FullSemVer
+              if ($LASTEXITCODE -ne 0 -or -not $fullSemVer) { throw "GitVersion failed. $fullSemVer" }
+
+              Write-Host "##vso[build.updatebuildnumber]$fullSemVer"
+            displayName: Set build number (GitVersion)
 
           - task: PowerShell@2
             name: package
@@ -64,8 +67,6 @@ stages:
               filePath: './build.ps1'
               arguments: '-ResolveDependency -tasks pack'
               pwsh: true
-            env:
-              ModuleVersion: $(NuGetVersionV2)
           - task: PublishPipelineArtifact@1
             displayName: 'Publish Pipeline Artifact'
             inputs:

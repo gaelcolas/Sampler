@@ -106,6 +106,23 @@ Describe 'DSC Community Plaster Template' {
             { Invoke-Plaster @invokePlasterParameters } | Should -Not -Throw
         }
 
+        It 'Should generate GitVersion 6 rules for the selected default branch' {
+            $config = Get-Content -LiteralPath (Join-Path $mockModuleRootPath 'GitVersion.yml') -Raw
+            $config | Should -Match '(?m)^mode: ManualDeployment\s*$'
+            $config | Should -Match '(?m)^major-version-bump-message: .*breaking'
+            $config | Should -Match '(?m)^    regex: \^main\$\s*$'
+            $config | Should -Match '(?m)^    label: preview\s*$'
+            $config | Should -Not -Match 'NuGetVersionV2|useBranchName|(?m)^\s+tag:'
+        }
+
+        It 'Should fetch the version history and let Sampler calculate the package version' {
+            $pipeline = Get-Content -LiteralPath (Join-Path $mockModuleRootPath 'azure-pipelines.yml') -Raw
+            $pipeline | Should -Match 'checkout: self\s+fetchDepth: 0\s+fetchTags: true'
+            $pipeline | Should -Match 'GitVersion\.Tool --version 6\.'
+            $pipeline | Should -Match 'dotnet-gitversion /showvariable FullSemVer'
+            $pipeline | Should -Not -Match 'NuGetVersionV2'
+        }
+
         It 'Should have the expected folder and file structure' {
             $modulePaths = Get-ChildItem -Path $mockModuleRootPath -Recurse -Force
 
